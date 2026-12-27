@@ -9,11 +9,14 @@ Kullanıcıyla Türkçe konuş. Bu dosya, bulutta başlayan sohbetin devir notud
 - Mümkünse her bölüm Türkçe, İngilizce ve Almanca.
 - Herkesin yaptığı yapay zekâ videolarına benzemesin. Gerekirse karakterler Blender veya Unreal'da yapılabilir.
 - Kredi kullanımı mantıklı olmalı.
+- Stil onaylandı: C, ahşap oyuncak görünümü, Blender'da.
+- Kori ve İlo her bölümde kısa da olsa yer almalı (denemelerde şart değil).
+- Çalışma dosyaları kullanıcının bilgisayarındaki seçili klasörde dursun; oradaki Blender kullanılabilir.
 - Karakterler: Duru ve Efe (kardeş, ana karakterler), Kori (tatlı salyangoz), İlo (tatlı kuş).
   Arkadaşlar, ebeveynler, bakkal, market, berber, öğretmen, muhtar, kasap vb. hikâyeye göre eklenir.
 
 ## Öneriler (kullanıcı henüz ONAYLAMADI)
-- Stil: C, ahşap oyuncak görünümü, Blender'da, saniyede 12 kare. Yedek: B, kâğıt kesme.
+- Saniyede 12 kare.
 - Kişilikler: Duru (6) meraklı ve plancı; Efe (4) aceleci, her şeyi kelimesi kelimesine anlar;
   Kori sakin ve bilge, yavaş ama hep önce varır; İlo haberleri yarım duyup yanlış yayar.
 - Görünüm: Duru koyu kahve küt saç, tepede bir bukle, hardal salopet, çizgili üst, elinde kâğıt plan.
@@ -35,7 +38,9 @@ Kullanıcıyla Türkçe konuş. Bu dosya, bulutta başlayan sohbetin devir notud
   Cycles CPU'ya sabitlenmiş; ekran kartı için `S.cycles.device` ve Cycles tercihleri değiştirilmeli.
   Bulutta 4 çekirdekte 768x432 kare başına ~4,5 sn sürdü.
 
+`tasarim/karakterler/duru/`: Duru'nun ahşap modeli (`duru.blend`), kodu (`duru_blender.py`, kullanım başında yazıyor)
+ve yürüme, konuşma, gülme denemesi (114 kare). Kullanıcının bilgisayarında (Blender 5.3.1, RTX 5070) kare ~1,5 sn sürüyor.
+
 ## Sıradaki adım
-1. Kullanıcıdan stil onayı ve karakterlerde istediği değişiklikleri al.
-2. Bilgisayarın ekran kartını ve Blender'ın kurulu olup olmadığını kontrol et; kurulum için onay al.
-3. Onaylanan stilde Duru'yu modelle: yürüme, konuşma, gülme denemesi. İyiyse Efe ve İlo.
+1. Kullanıcıdan Duru hakkında görüş al; arka askıyı sırta yaklaştır.
+2. Aynı yöntemle Efe ve İlo'yu modelle, Kori'yi ahşap görünüme uydur.
