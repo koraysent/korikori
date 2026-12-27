@@ -6,7 +6,7 @@
 
   python duru_blender.py video                   çizilmiş kareleri duru_cikti/duru-deneme.mp4 yapar
 
-Kurulu Blender ile: blender -b --python-exit-code 1 -P duru_blender.py -- anim 0 108
+Kurulu Blender ile: blender -b --python-exit-code 1 -P duru_blender.py -- anim 0 114
 Ekran kartı bulunursa çizimde o kullanılır (CIHAZ=CPU ile kapatılır).
 
 Çıktılar çalışılan klasördeki duru_cikti/ içine yazılır.
@@ -22,7 +22,7 @@ import numpy as np
 from mathutils import Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-FPS, FRAMES = 12, 108
+FPS, FRAMES = 12, 114
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.edit.keyframe_new_interpolation_type = "CONSTANT"
 S = bpy.context.scene
@@ -245,9 +245,21 @@ lathe("boyun_silindir", [(.15, 2.45), (.15, 2.6), (.15, 2.8)], SKIN, B)
 bib = lambda a: 1.86 + .40 * (1 - step(abs(a), 36, 43)) + .22 * step(abs(a), 140, 150)
 shell("salopet", [(0, 1.20), (.30, 1.20), (.47, 1.26), (.52, 1.40), (.50, 1.65), (.455, 2.0), (.425, 2.3), (.40, 2.42)],
       bib, MUST, B, .82, .035, .012)
+def strap_path(s, x=.24):
+    """Askı yolu: önde ve arkada salopetin, omuzda tişörtün yüzeyini izler."""
+    body = smooth([(0, 2.57), (.17, 2.56), (.32, 2.49), (.395, 2.32), (.42, 2.0), (.45, 1.5)], 200)[::-1]
+    side = lambda z, r, sy: sy * math.sqrt(max(0, r * r - x * x))
+    pts = []
+    for z in (2.16, 2.23):
+        pts.append((x * s, -side(z, .474, .82), z))
+    up = [(side(z, np.interp(z, body[:, 1], body[:, 0]), .8) + .012, z + .008) for z in (2.34, 2.42, 2.48, 2.515)]
+    pts += [(x * s, -y, z) for y, z in up] + [(x * s, 0, 2.55)] + [(x * s, y, z) for y, z in up[::-1]]
+    pts += [(x * s, side(z, .485, .82), z) for z in (2.16, 2.02)]
+    return smooth(pts, 60)
+
+
 for s in (-1, 1):
-    c = smooth([(.235 * s, -.352, 2.17), (.25 * s, -.345, 2.34), (.255 * s, -.27, 2.50), (.25 * s, -.10, 2.575),
-                (.25 * s, .10, 2.575), (.25 * s, .28, 2.49), (.23 * s, .365, 2.25), (.2 * s, .375, 2.02)], 40)
+    c = strap_path(s)
     grid("aski", np.stack([c - (.065, 0, 0), c + (.065, 0, 0)], 1), MUST, B, wrap=False, solid=.045, bevel=.012)
     k = empty("dugme", (.238 * s, -.405, 2.20), B)
     k.rotation_euler = (rad(84), 0, rad(16 * s))
@@ -259,11 +271,12 @@ for s in (-1, 1):
 hip, knee, foot = {}, {}, {}
 for k, s in (("R", -1), ("L", 1)):
     hip[k] = empty("bacak_" + k, (.262 * s, 0, 0), hips)
-    lathe("paca", [(0, .10), (.2, .08), (.262, 0), (.275, -.3), (.295, -.60), (.30, -.72), (.27, -.735), (.2, -.70)], MUST, hip[k], 1.22)
-    lathe("paca_kivrim", [(.29, -.60), (.325, -.605), (.332, -.66), (.332, -.73), (.315, -.76), (.27, -.755)], MUST, hip[k], 1.2, n=30)
-    knee[k] = empty("diz_" + k, (0, 0, -.55), hip[k])
-    lathe("corap", [(.125, .1), (.13, -.2), (.13, -.6)], SHIRT, knee[k])
-    foot[k] = empty("ayak_" + k, (0, 0, -.60), knee[k])      # bilek
+    lathe("paca_ust", [(0, .10), (.2, .08), (.262, 0), (.275, -.2), (.284, -.40), (.27, -.45), (.2, -.48), (0, -.49)], MUST, hip[k], 1.22)
+    knee[k] = empty("diz_" + k, (0, 0, -.40), hip[k])
+    lathe("paca_alt", [(0, .20), (.16, .17), (.25, .08), (.279, -.02), (.29, -.18), (.30, -.32), (.27, -.335), (.2, -.30)], MUST, knee[k], 1.22)
+    lathe("paca_kivrim", [(.29, -.20), (.325, -.205), (.332, -.26), (.332, -.33), (.315, -.36), (.27, -.355)], MUST, knee[k], 1.2, n=30)
+    lathe("corap", [(.125, -.05), (.13, -.35), (.13, -.75)], SHIRT, knee[k])
+    foot[k] = empty("ayak_" + k, (0, 0, -.75), knee[k])      # bilek
     f = empty("ayak_parca", (0, 0, -.20), foot[k])           # taban z=0
     lathe("ayakkabi", [(0, .30), (.09, .295), (.165, .25), (.20, .16), (.205, .05)], SHOE, f, 1.38, yoff=-.085)
     lathe("ayakkabi_bilek", [(.12, .37), (.155, .375), (.168, .33), (.175, .2)], SHOE, f, n=24)
@@ -363,6 +376,8 @@ def hair_edge(a):
     d = a - PART
     lock = (abs(d) / 17) % 1                                     # perçem uçları
     front = .43 - .000062 * d * d - .0012 * abs(d) - .05 * lock
+    mid, half, deep = (57, 11, .62) if a < 0 else (59, 9, .42)       # kulak önündeki tutam
+    front -= deep * max(0, 1 - (abs(abs(a) - mid) / half) ** 2.4)
     back = -.565 + .03 * abs(math.sin(rad(a * 5)))
     return front + (back - front) * step(abs(a), 80, 86)
 
@@ -370,13 +385,11 @@ def hair_edge(a):
 def hair_groove(a, u):
     d = abs(a - PART) if abs(a) < 83 else a
     g = abs(math.sin(rad(d * 180 / 17 if abs(a) < 83 else d * 7)))
-    return 1 + .045 * (g ** .45 - 1) * np.clip(u * 3, 0, 1)
+    tuck = .13 * step(abs(a), 25, 45) * (1 - step(abs(a), 82, 90))    # yan tutam yüze yaslanır
+    return (1 + .045 * (g ** .45 - 1) * np.clip(u * 3, 0, 1)) * (1 - tuck * np.clip((u - .35) / .4, 0, 1))
 
 
 shell("sac_ana", HP, hair_edge, HAIR, H, .97, .06, .02, hair_groove, seg=720)
-# kulak önüne inen tutamlar
-tube("tutam_R", [(-.50, -.52, .34), (-.60, -.44, .12), (-.625, -.41, -.15), (-.60, -.42, -.42)], [.09, .105, .095, .05], HAIR, H, squash=.6)
-tube("tutam_L", [(.55, -.47, .34), (.64, -.37, .15), (.665, -.33, -.05), (.65, -.33, -.24)], [.08, .09, .075, .03], HAIR, H, squash=.6)
 curl = empty("bukle", (0, 0, .78), H)
 tube("bukle_tel", [(0, 0, -.06), (-.03, 0, .08), (-.01, 0, .20), (.08, 0, .255), (.165, 0, .20), (.15, 0, .115), (.085, 0, .115)],
      [.05, .042, .04, .038, .036, .034, .028], HAIR, curl)
@@ -407,7 +420,7 @@ while y < 4.3:
     x, d = -8 + rng.uniform(0, .5), rng.uniform(.42, .58)
     while x < 8:
         w = rng.uniform(.5, .95)
-        box("kaldirim", (x + w / 2, y + d / 2, -.05), (w - .035, d - .035, .1), STONES[rng.integers(3)],
+        box("kaldirim", (x + w / 2, y + d / 2, -.056), (w - .035, d - .035, .1), STONES[rng.integers(3)],
             (0, 0, rng.uniform(-.01, .01)), .03)
         x += w
     y += d
@@ -460,7 +473,7 @@ cam.rotation_euler = (Vector((0, 0, 2.12)) - cam.location).to_track_quat("-Z", "
 cd.dof.use_dof, cd.dof.aperture_fstop, cd.dof.focus_object = True, .5, neck
 
 # ---------- hareket ----------
-STRIDE, STEPS, SF, YAW = .80, 8, 6, 72      # adım boyu, adım sayısı, adım başına kare, yürürken bakış yönü
+STRIDE, STEPS, SF, YAW = .80, 9, 6, 72      # adım boyu, adım sayısı, adım başına kare, yürürken bakış yönü
 WALK = STEPS * SF
 TALK = [(WALK + 8 + i, m) for i, m in enumerate(
     "kapali acik acik genis az acik acik kapali az o o acik genis genis az kapali kapali acik genis az acik acik genis az kapali".split())]
@@ -501,10 +514,10 @@ def pose(f):
         if lift == 0:
             drop = LEG * (1 - math.cos(an))
             sway = (1 if k == "L" else -1) * walking * math.sin(math.pi * p)
-        bend = lift * rad(46)
-        hip[k].rotation_euler = (-an - lift * rad(15), 0, 0)
+        bend = lift * rad(56)
+        hip[k].rotation_euler = (-an - lift * rad(20), 0, 0)
         knee[k].rotation_euler = (bend, 0, 0)
-        foot[k].rotation_euler = (an + lift * rad(15) - bend * .6, 0, 0)
+        foot[k].rotation_euler = (an + lift * rad(20) - bend * .75, 0, 0)
     hips.location = (.035 * sway, 0, 1.35 - drop)
     hips.rotation_euler = (0, 0, 0)
     chest.rotation_euler = (rad(3 * walking + laugh * (-7 + 3 * math.sin(ha))), rad(3.5 * sway + 2 * talk * math.sin(w * .8)), 0)
@@ -512,8 +525,8 @@ def pose(f):
     # sol kol yürürken bacağın tersine sallanır, konuşurken el hareketi yapar
     sw = (feet["R"][0] - body) / STRIDE * 2 * walking
     g = max(0, math.sin((f - T0) / FPS * 2 * math.pi * .95)) * talk
-    arm["L"].rotation_euler = (rad(-26 * sw - 22 * talk - 12 * g - 30 * laugh), rad(-13 - 12 * talk - 10 * g - 4 * laugh), 0)
-    elbow["L"].rotation_euler = (rad(-14 - 12 * abs(sw) - 52 * talk - 26 * g - 72 * laugh), rad(0), rad(-24 * laugh))
+    arm["L"].rotation_euler = (rad(-26 * sw - 22 * talk - 12 * g - 24 * laugh), rad(-13 - 12 * talk - 10 * g - 24 * laugh), 0)
+    elbow["L"].rotation_euler = (rad(-14 - 12 * abs(sw) - 52 * talk - 26 * g - 74 * laugh), 0, rad(12 * laugh))
     wrist["L"].rotation_euler = (rad(-15 * g), 0, 0)
     arm["R"].rotation_euler = (rad(-6 + 4 * sw - 4 * laugh * math.sin(ha)), rad(13), 0)
     elbow["R"].rotation_euler = (rad(-88 - 5 * g), 0, rad(-20))
